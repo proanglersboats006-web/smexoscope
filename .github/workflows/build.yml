@@ -25,12 +25,18 @@ jobs:
       - name: Patch JUCE for new VST3 SDK
         shell: bash
         run: |
-          H=JUCE/modules/juce_audio_processors/format_types/juce_VST3Headers.h
-          echo "=== Before ==="
-          grep -n "VST3_SDK\|base/source\|pluginterfaces\|public.sdk" "$H" | head -n 40
-          sed -i '/fatomic.cpp/d' "$H"
-          echo "=== After ==="
-          grep -n "fatomic" "$H" || echo "fatomic line removed"
+          FILES=$(find JUCE/modules/juce_audio_processors JUCE/modules/juce_audio_plugin_client -type f \( -name '*.h' -o -name '*.cpp' -o -name '*.mm' \))
+          for F in $FILES; do
+            grep -E '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]+\.cpp[>"]' "$F" | sed -E 's/.*[<"]([^>"]+\.cpp)[>"].*/\1/' | while read INC; do
+              if [ ! -f "VST3_SDK/$INC" ]; then
+                echo "Missing in SDK, removing from $F: $INC"
+                ESC=$(printf '%s' "$INC" | sed 's/[\/.]/\\&/g')
+                sed -i "/$ESC/d" "$F"
+              fi
+            done
+          done
+          echo "=== Remaining .cpp includes in VST3 headers ==="
+          grep -n "\.cpp" JUCE/modules/juce_audio_processors/format_types/juce_VST3Headers.h || true
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
