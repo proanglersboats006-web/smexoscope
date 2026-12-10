@@ -15,28 +15,25 @@ jobs:
         shell: bash
         run: git clone --depth 1 --branch 4.3.1 https://github.com/juce-framework/JUCE.git JUCE
 
-      - name: Download VST3 SDK
+      - name: Download VST3 SDK 3.6.7
         shell: bash
         run: |
-          git clone --depth 1 --branch v3.7.0_build_116 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK > clone.log 2>&1 || { tail -n 20 clone.log; exit 1; }
+          git clone --depth 1 --branch vstsdk367_03_03_2017_build_352 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK
           ls VST3_SDK
-          find VST3_SDK -name baseiids.cpp
+          ls VST3_SDK/base/source
 
-      - name: Patch JUCE for new VST3 SDK
+      - name: Patch JUCE 4.3.1 for VST3 SDK 3.6.7
         shell: bash
         run: |
-          FILES=$(find JUCE/modules/juce_audio_processors JUCE/modules/juce_audio_plugin_client -type f \( -name '*.h' -o -name '*.cpp' -o -name '*.mm' \))
-          for F in $FILES; do
-            grep -E '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]+\.cpp[>"]' "$F" | sed -E 's/.*[<"]([^>"]+\.cpp)[>"].*/\1/' | while read INC; do
-              if [ ! -f "VST3_SDK/$INC" ]; then
-                echo "Missing in SDK, removing from $F: $INC"
-                ESC=$(printf '%s' "$INC" | sed 's/[\/.]/\\&/g')
-                sed -i "/$ESC/d" "$F"
-              fi
-            done
+          H=JUCE/modules/juce_audio_processors/format_types/juce_VST3Headers.h
+          sed -i -e '/base\/source\/fatomic\.cpp/d' -e '/base\/source\/frect\.cpp/d' -e 's#base/source/fthread\.cpp#base/source/flock.cpp#' "$H"
+          echo "=== Check that every SDK file JUCE includes exists ==="
+          BAD=0
+          for f in $(grep -oE '<(base|pluginterfaces|public\.sdk)/[^>]+>' "$H" | tr -d '<>' | sort -u); do
+            if [ ! -f "VST3_SDK/$f" ]; then echo "MISSING: $f"; BAD=1; fi
           done
-          echo "=== Remaining .cpp includes in VST3 headers ==="
-          grep -n "\.cpp" JUCE/modules/juce_audio_processors/format_types/juce_VST3Headers.h || true
+          if [ "$BAD" = "1" ]; then exit 1; fi
+          echo "All SDK files found"
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
@@ -60,7 +57,7 @@ jobs:
       - name: Build the plugin (Release, x64)
         shell: bash
         env:
-          CL: /I${{ github.workspace }}\VST3_SDK
+          CL: /I${{ github.workspace }}\VST3_SDK /DJUCE_VST3_CAN_REPLACE_VST2=0
         run: |
           SLN=$(find Builds/VisualStudio2015 -maxdepth 1 -name '*.sln' | head -n 1)
           echo "Using $SLN"
