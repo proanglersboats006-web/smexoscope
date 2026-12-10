@@ -18,14 +18,11 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
-          git ls-remote --tags --refs https://github.com/steinbergmedia/vst3sdk | sed 's|.*refs/tags/||' | sort -V > tags.txt
-          echo "=== Available tags ==="
-          cat tags.txt
           FOUND=""
-          for TAG in $(head -n 8 tags.txt); do
+          for TAG in vstsdk367_03_03_2017_build_352 vstsdk368_08_11_2017_build_121 vstsdk3612_03_12_2018_build_67; do
             echo "=== Trying $TAG ==="
             rm -rf VST3_SDK
-            git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK || continue
+            git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK > clone.log 2>&1 || { tail -n 5 clone.log; continue; }
             F=$(find VST3_SDK -name fatomic.cpp | head -n 1)
             echo "fatomic: $F"
             if [ -n "$F" ]; then FOUND=$TAG; break; fi
@@ -34,6 +31,7 @@ jobs:
           echo "Using VST3 SDK $FOUND"
           ls VST3_SDK
           find VST3_SDK -name baseiids.cpp
+          find VST3_SDK -name fatomic.cpp
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
