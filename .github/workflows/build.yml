@@ -18,11 +18,9 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
-          TAG=$(git ls-remote --tags --refs https://github.com/steinbergmedia/vst3sdk 'v3.6.*' | sed 's|.*refs/tags/||' | sort -V | tail -n 1)
-          echo "Using tag: $TAG"
-          git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK
           ls VST3_SDK
-          ls VST3_SDK/base/source | head
+          find VST3_SDK -name baseiids.cpp
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
