@@ -18,20 +18,19 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
-          FOUND=""
-          for TAG in vstsdk367_03_03_2017_build_352 vstsdk368_08_11_2017_build_121 vstsdk3612_03_12_2018_build_67; do
-            echo "=== Trying $TAG ==="
-            rm -rf VST3_SDK
-            git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK > clone.log 2>&1 || { tail -n 5 clone.log; continue; }
-            F=$(find VST3_SDK -name fatomic.cpp | head -n 1)
-            echo "fatomic: $F"
-            if [ -n "$F" ]; then FOUND=$TAG; break; fi
-          done
-          if [ -z "$FOUND" ]; then echo "No suitable VST3 SDK tag found"; exit 1; fi
-          echo "Using VST3 SDK $FOUND"
+          git clone --depth 1 --branch v3.7.0_build_116 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK > clone.log 2>&1 || { tail -n 20 clone.log; exit 1; }
           ls VST3_SDK
           find VST3_SDK -name baseiids.cpp
-          find VST3_SDK -name fatomic.cpp
+
+      - name: Patch JUCE for new VST3 SDK
+        shell: bash
+        run: |
+          H=JUCE/modules/juce_audio_processors/format_types/juce_VST3Headers.h
+          echo "=== Before ==="
+          grep -n "VST3_SDK\|base/source\|pluginterfaces\|public.sdk" "$H" | head -n 40
+          sed -i '/fatomic.cpp/d' "$H"
+          echo "=== After ==="
+          grep -n "fatomic" "$H" || echo "fatomic line removed"
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
