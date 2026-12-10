@@ -15,6 +15,15 @@ jobs:
         shell: bash
         run: git clone --depth 1 --branch 4.3.1 https://github.com/juce-framework/JUCE.git JUCE
 
+      - name: Download VST3 SDK
+        shell: bash
+        run: |
+          TAG=$(git ls-remote --tags --refs https://github.com/steinbergmedia/vst3sdk 'v3.6.*' | sed 's|.*refs/tags/||' | sort -V | tail -n 1)
+          echo "Using tag: $TAG"
+          git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK
+          ls VST3_SDK
+          ls VST3_SDK/base/source | head
+
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -36,6 +45,8 @@ jobs:
 
       - name: Build the plugin (Release, x64)
         shell: bash
+        env:
+          CL: /I${{ github.workspace }}\VST3_SDK
         run: |
           SLN=$(find Builds/VisualStudio2015 -maxdepth 1 -name '*.sln' | head -n 1)
           echo "Using $SLN"
