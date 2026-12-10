@@ -18,8 +18,23 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
-          git clone --depth 1 --branch 5.0.2 https://github.com/juce-framework/JUCE.git JUCE_SDK_SRC
-          cp -r JUCE_SDK_SRC/modules/juce_audio_processors/format_types/VST3_SDK VST3_SDK
+          FOUND=""
+          for TAG in 5.4.7 5.3.2 5.2.1 5.1.2 5.0.2; do
+            echo "=== Trying JUCE $TAG ==="
+            rm -rf JUCE_SDK_SRC
+            git clone --depth 1 --branch $TAG https://github.com/juce-framework/JUCE.git JUCE_SDK_SRC || continue
+            F=$(find JUCE_SDK_SRC -name fatomic.cpp | head -n 1)
+            echo "fatomic: $F"
+            if [ -n "$F" ]; then
+              ROOT=$(dirname "$(dirname "$(dirname "$F")")")
+              echo "SDK root: $ROOT"
+              cp -r "$ROOT" VST3_SDK
+              FOUND=$TAG
+              break
+            fi
+          done
+          if [ -z "$FOUND" ]; then echo "VST3 SDK not found in any JUCE tag"; exit 1; fi
+          echo "Using SDK from JUCE $FOUND"
           ls VST3_SDK
           find VST3_SDK -name fatomic.cpp
           find VST3_SDK -name baseiids.cpp
