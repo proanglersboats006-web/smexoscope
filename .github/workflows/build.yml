@@ -18,8 +18,10 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
-          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK
+          git clone --depth 1 --branch 5.0.2 https://github.com/juce-framework/JUCE.git JUCE_SDK_SRC
+          cp -r JUCE_SDK_SRC/modules/juce_audio_processors/format_types/VST3_SDK VST3_SDK
           ls VST3_SDK
+          find VST3_SDK -name fatomic.cpp
           find VST3_SDK -name baseiids.cpp
 
       - name: Set up MSBuild
