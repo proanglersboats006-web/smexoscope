@@ -1,0 +1,53 @@
+name: Build VST3 (Windows x64)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download JUCE 4.3.1
+        shell: bash
+        run: git clone --depth 1 --branch 4.3.1 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Projucer
+        shell: bash
+        run: |
+          SLN=$(find JUCE/extras/Projucer/Builds -name Projucer.sln | grep -i VisualStudio2015 | head -n 1)
+          if [ -z "$SLN" ]; then SLN=$(find JUCE/extras/Projucer/Builds -name Projucer.sln | head -n 1); fi
+          echo "Using $SLN"
+          msbuild.exe "$SLN" -p:Configuration=Release -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0 -m -v:minimal
+
+      - name: Generate the Visual Studio project
+        shell: bash
+        run: |
+          PROJUCER=$(find JUCE/extras/Projucer/Builds -name Projucer.exe | head -n 1)
+          echo "Using $PROJUCER"
+          "$PROJUCER" --resave sMexoscope.jucer
+          ls -R Builds | head -n 60
+
+      - name: Build the plugin (Release, x64)
+        shell: bash
+        run: |
+          SLN=$(find Builds/VisualStudio2015 -maxdepth 1 -name '*.sln' | head -n 1)
+          echo "Using $SLN"
+          msbuild.exe "$SLN" -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0 -m -v:minimal
+
+      - name: List results
+        shell: bash
+        run: find Builds -name '*.vst3' -o -name '*.dll'
+
+      - name: Upload the plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: sMexoscope-VST3-x64
+          path: Builds/VisualStudio2015/**/*.vst3
+          if-no-files-found: error
