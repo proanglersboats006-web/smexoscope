@@ -18,25 +18,21 @@ jobs:
       - name: Download VST3 SDK
         shell: bash
         run: |
+          git ls-remote --tags --refs https://github.com/steinbergmedia/vst3sdk | sed 's|.*refs/tags/||' | sort -V > tags.txt
+          echo "=== Available tags ==="
+          cat tags.txt
           FOUND=""
-          for TAG in 6.0.0 6.0.8 6.1.0 6.1.6; do
-            echo "=== Trying JUCE $TAG ==="
-            rm -rf JUCE_SDK_SRC
-            git clone --depth 1 --branch $TAG https://github.com/juce-framework/JUCE.git JUCE_SDK_SRC > /dev/null 2>&1 || continue
-            F=$(find JUCE_SDK_SRC -name fatomic.cpp | head -n 1)
+          for TAG in $(head -n 8 tags.txt); do
+            echo "=== Trying $TAG ==="
+            rm -rf VST3_SDK
+            git clone --depth 1 --branch "$TAG" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git VST3_SDK || continue
+            F=$(find VST3_SDK -name fatomic.cpp | head -n 1)
             echo "fatomic: $F"
-            if [ -n "$F" ]; then
-              ROOT=$(dirname "$(dirname "$(dirname "$F")")")
-              echo "SDK root: $ROOT"
-              cp -r "$ROOT" VST3_SDK
-              FOUND=$TAG
-              break
-            fi
+            if [ -n "$F" ]; then FOUND=$TAG; break; fi
           done
-          if [ -z "$FOUND" ]; then echo "VST3 SDK not found in any JUCE tag"; exit 1; fi
-          echo "Using SDK from JUCE $FOUND"
+          if [ -z "$FOUND" ]; then echo "No suitable VST3 SDK tag found"; exit 1; fi
+          echo "Using VST3 SDK $FOUND"
           ls VST3_SDK
-          find VST3_SDK -name fatomic.cpp
           find VST3_SDK -name baseiids.cpp
 
       - name: Set up MSBuild
