@@ -14,6 +14,9 @@
 
 //==============================================================================
 SmexoscopeAudioProcessor::SmexoscopeAudioProcessor()
+    : AudioProcessor (BusesProperties()
+                      .withInput  ("Input",  AudioChannelSet::stereo(), true)
+                      .withOutput ("Output", AudioChannelSet::stereo(), true))
 {
     smexoscopeProcessing = new CSmartelectronixDisplay();
 }
@@ -107,11 +110,11 @@ bool SmexoscopeAudioProcessor::setPreferredBusArrangement (bool isInput, int bus
     if (numChannels != 1 && numChannels != 2)
         return false;
     
-    if (! AudioProcessor::setPreferredBusArrangement (! isInput, bus, preferredSet))
+    if (! setPreferredBusArrangement (! isInput, bus, preferredSet))
         return false;
 #endif
     
-    return AudioProcessor::setPreferredBusArrangement (isInput, bus, preferredSet);
+    return setPreferredBusArrangement (isInput, bus, preferredSet);
 }
 #endif
 
