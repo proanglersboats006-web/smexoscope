@@ -107,11 +107,11 @@ bool SmexoscopeAudioProcessor::setPreferredBusArrangement (bool isInput, int bus
     if (numChannels != 1 && numChannels != 2)
         return false;
     
-    if (! setPreferredBusArrangement (! isInput, bus, preferredSet))
+    if (! AudioProcessor::setPreferredBusArrangement (! isInput, bus, preferredSet))
         return false;
 #endif
     
-    return setPreferredBusArrangement (isInput, bus, preferredSet);
+    return AudioProcessor::setPreferredBusArrangement (isInput, bus, preferredSet);
 }
 #endif
 
